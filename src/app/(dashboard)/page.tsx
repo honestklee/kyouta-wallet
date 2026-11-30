@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { formatRupiah } from '@/lib/utils';
 import DashboardClient from './dashboard-client';
-import { supabaseAdmin } from '@/lib/supabase/server';
+import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabase/server';
 import {
   PixelSnowflakeIcon,
   PixelSnowPattern,
@@ -24,91 +24,127 @@ const CORE_APPS = [
 async function getDashboardData() {
   await connection();
 
-  const { data: rawWallets } = await supabaseAdmin
-    .from('wallets')
-    .select('*')
-    .order('name');
-
-  const dbWallets = rawWallets ?? [];
-  const mergedWallets = CORE_APPS.map((core) => {
-    const found = dbWallets.find(
-      (w: { name: string }) => w.name.toLowerCase() === core.name.toLowerCase()
-    );
-    return (
-      found ?? {
-        id: `virtual-${core.name.toLowerCase().replace(/\s+/g, '-')}`,
-        name: core.name,
-        type: core.type,
-        balance: 0,
-        color: core.color,
-      }
-    );
-  });
-
-  // Include any extra custom wallets user may have created
-  for (const w of dbWallets) {
-    if (!CORE_APPS.some((c) => c.name.toLowerCase() === w.name.toLowerCase())) {
-      mergedWallets.push(w);
-    }
-  }
-
-  const { data: transactions } = await supabaseAdmin
-    .from('transactions')
-    .select('*, wallets!wallet_id(name, icon, color), categories(name, icon)')
-    .order('transaction_date', { ascending: false })
-    .limit(10);
-
-  const netWorth = mergedWallets.reduce(
-    (sum: number, w: { balance: number }) => sum + (w.balance ?? 0),
-    0
-  );
+  const defaultWallets = CORE_APPS.map((core) => ({
+    id: `virtual-${core.name.toLowerCase().replace(/\s+/g, '-')}`,
+    name: core.name,
+    type: core.type,
+    balance: 0,
+    color: core.color,
+  }));
 
   const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-  const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).toISOString();
-
-  const { data: monthlyTx } = await supabaseAdmin
-    .from('transactions')
-    .select('type, amount, categories(name)')
-    .gte('transaction_date', startOfMonth)
-    .lte('transaction_date', endOfMonth)
-    .in('type', ['INCOME', 'EXPENSE']);
-
-  let monthIncome = 0;
-  let monthExpense = 0;
-  const categoryMap = new Map<string, number>();
-
-  for (const tx of monthlyTx ?? []) {
-    if (tx.type === 'INCOME') {
-      monthIncome += tx.amount;
-    } else if (tx.type === 'EXPENSE') {
-      monthExpense += tx.amount;
-      const catName =
-        (tx.categories as unknown as { name: string } | null)?.name ?? 'Lainnya';
-      categoryMap.set(catName, (categoryMap.get(catName) ?? 0) + tx.amount);
-    }
-  }
-
-  const expenseBreakdown = Array.from(categoryMap.entries())
-    .map(([category, amount]) => ({
-      category,
-      amount,
-      percentage: monthExpense > 0 ? Math.round((amount / monthExpense) * 100) : 0,
-    }))
-    .sort((a, b) => b.amount - a.amount);
-
   const monthLabel = new Intl.DateTimeFormat('id-ID', {
     month: 'long',
     year: 'numeric',
   }).format(now);
 
-  return {
-    wallets: mergedWallets,
-    transactions: transactions ?? [],
-    netWorth,
-    cashflow: { month: monthLabel, income: monthIncome, expense: monthExpense },
-    expenseBreakdown,
-  };
+  if (!isSupabaseAdminConfigured()) {
+    return {
+      wallets: defaultWallets,
+      transactions: [],
+      netWorth: 0,
+      cashflow: { month: monthLabel, income: 0, expense: 0 },
+      expenseBreakdown: [],
+      setupWarning:
+        'Environment Variables Supabase (NEXT_PUBLIC_SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY) belum diisi di Vercel.',
+    };
+  }
+
+  try {
+    const { data: rawWallets, error: walletsError } = await supabaseAdmin
+      .from('wallets')
+      .select('*')
+      .order('name');
+
+    if (walletsError) throw walletsError;
+
+    const dbWallets = rawWallets ?? [];
+    const mergedWallets = CORE_APPS.map((core) => {
+      const found = dbWallets.find(
+        (w: { name: string }) => w.name.toLowerCase() === core.name.toLowerCase()
+      );
+      return (
+        found ?? {
+          id: `virtual-${core.name.toLowerCase().replace(/\s+/g, '-')}`,
+          name: core.name,
+          type: core.type,
+          balance: 0,
+          color: core.color,
+        }
+      );
+    });
+
+    for (const w of dbWallets) {
+      if (!CORE_APPS.some((c) => c.name.toLowerCase() === w.name.toLowerCase())) {
+        mergedWallets.push(w);
+      }
+    }
+
+    const { data: transactions } = await supabaseAdmin
+      .from('transactions')
+      .select('*, wallets!wallet_id(name, icon, color), categories(name, icon)')
+      .order('transaction_date', { ascending: false })
+      .limit(10);
+
+    const netWorth = mergedWallets.reduce(
+      (sum: number, w: { balance: number }) => sum + (w.balance ?? 0),
+      0
+    );
+
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59).toISOString();
+
+    const { data: monthlyTx } = await supabaseAdmin
+      .from('transactions')
+      .select('type, amount, categories(name)')
+      .gte('transaction_date', startOfMonth)
+      .lte('transaction_date', endOfMonth)
+      .in('type', ['INCOME', 'EXPENSE']);
+
+    let monthIncome = 0;
+    let monthExpense = 0;
+    const categoryMap = new Map<string, number>();
+
+    for (const tx of monthlyTx ?? []) {
+      if (tx.type === 'INCOME') {
+        monthIncome += tx.amount;
+      } else if (tx.type === 'EXPENSE') {
+        monthExpense += tx.amount;
+        const catName =
+          (tx.categories as unknown as { name: string } | null)?.name ?? 'Lainnya';
+        categoryMap.set(catName, (categoryMap.get(catName) ?? 0) + tx.amount);
+      }
+    }
+
+    const expenseBreakdown = Array.from(categoryMap.entries())
+      .map(([category, amount]) => ({
+        category,
+        amount,
+        percentage: monthExpense > 0 ? Math.round((amount / monthExpense) * 100) : 0,
+      }))
+      .sort((a, b) => b.amount - a.amount);
+
+    return {
+      wallets: mergedWallets,
+      transactions: transactions ?? [],
+      netWorth,
+      cashflow: { month: monthLabel, income: monthIncome, expense: monthExpense },
+      expenseBreakdown,
+      setupWarning: null,
+    };
+  } catch (err) {
+    return {
+      wallets: defaultWallets,
+      transactions: [],
+      netWorth: 0,
+      cashflow: { month: monthLabel, income: 0, expense: 0 },
+      expenseBreakdown: [],
+      setupWarning:
+        err instanceof Error
+          ? `Gagal terhubung ke Supabase: ${err.message}`
+          : 'Gagal terhubung ke Supabase. Pastikan migrasi 001_init.sql sudah dijalankan.',
+    };
+  }
 }
 
 async function DashboardContent() {
@@ -117,6 +153,13 @@ async function DashboardContent() {
 
   return (
     <>
+      {data.setupWarning && (
+        <div className="p-4 rounded-xl bg-[#FEF3C7] border-2 border-[#F59E0B] text-[#78350F] text-xs sm:text-sm font-bold shadow-[3px_3px_0px_0px_#FDE047]">
+          <p className="font-extrabold">⚠ Supabase Belum Terhubung</p>
+          <p className="mt-1 font-medium">{data.setupWarning}</p>
+        </div>
+      )}
+
       {/* Hero Net Worth & Summary Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Bright Pixel Snowflake Hero Card */}

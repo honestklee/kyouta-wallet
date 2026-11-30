@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { connection } from 'next/server';
-import { supabaseAdmin } from '@/lib/supabase/server';
+import { isSupabaseAdminConfigured, supabaseAdmin } from '@/lib/supabase/server';
 import WalletsClient from './wallets-client';
 
 const CORE_APPS = [
@@ -12,35 +12,69 @@ const CORE_APPS = [
 
 async function WalletsContent() {
   await connection();
-  const { data: rawWallets } = await supabaseAdmin
-    .from('wallets')
-    .select('*')
-    .order('name');
 
-  const dbWallets = rawWallets ?? [];
-  const mergedWallets = CORE_APPS.map((core) => {
-    const found = dbWallets.find(
-      (w: { name: string }) => w.name.toLowerCase() === core.name.toLowerCase()
-    );
+  const fallbackWallets = CORE_APPS.map((core) => ({
+    id: `virtual-${core.name.toLowerCase().replace(/\s+/g, '-')}`,
+    name: core.name,
+    type: core.type,
+    balance: 0,
+    color: core.color,
+    updated_at: new Date().toISOString(),
+  }));
+
+  if (!isSupabaseAdminConfigured()) {
     return (
-      found ?? {
-        id: `virtual-${core.name.toLowerCase().replace(/\s+/g, '-')}`,
-        name: core.name,
-        type: core.type,
-        balance: 0,
-        color: core.color,
-        updated_at: new Date().toISOString(),
-      }
+      <div className="space-y-4">
+        <div className="p-4 rounded-xl bg-[#FEF3C7] border-2 border-[#F59E0B] text-[#78350F] text-xs sm:text-sm font-bold">
+          ⚠ Environment Variables Supabase belum diisi di Vercel. Isi dulu agar penyimpanan saldo berfungsi.
+        </div>
+        <WalletsClient initialWallets={fallbackWallets} />
+      </div>
     );
-  });
-
-  for (const w of dbWallets) {
-    if (!CORE_APPS.some((c) => c.name.toLowerCase() === w.name.toLowerCase())) {
-      mergedWallets.push(w);
-    }
   }
 
-  return <WalletsClient initialWallets={mergedWallets} />;
+  try {
+    const { data: rawWallets, error } = await supabaseAdmin
+      .from('wallets')
+      .select('*')
+      .order('name');
+
+    if (error) throw error;
+
+    const dbWallets = rawWallets ?? [];
+    const mergedWallets = CORE_APPS.map((core) => {
+      const found = dbWallets.find(
+        (w: { name: string }) => w.name.toLowerCase() === core.name.toLowerCase()
+      );
+      return (
+        found ?? {
+          id: `virtual-${core.name.toLowerCase().replace(/\s+/g, '-')}`,
+          name: core.name,
+          type: core.type,
+          balance: 0,
+          color: core.color,
+          updated_at: new Date().toISOString(),
+        }
+      );
+    });
+
+    for (const w of dbWallets) {
+      if (!CORE_APPS.some((c) => c.name.toLowerCase() === w.name.toLowerCase())) {
+        mergedWallets.push(w);
+      }
+    }
+
+    return <WalletsClient initialWallets={mergedWallets} />;
+  } catch (err) {
+    return (
+      <div className="space-y-4">
+        <div className="p-4 rounded-xl bg-[#FEF3C7] border-2 border-[#F59E0B] text-[#78350F] text-xs sm:text-sm font-bold">
+          ⚠ Gagal terhubung ke Supabase: {err instanceof Error ? err.message : 'Periksa migrasi SQL'}
+        </div>
+        <WalletsClient initialWallets={fallbackWallets} />
+      </div>
+    );
+  }
 }
 
 export default function WalletsPage() {
