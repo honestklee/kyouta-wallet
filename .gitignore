@@ -32,6 +32,10 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# Local database schema requested to stay out of Git
+/supabase/migrations/001_init.sql
 
 # vercel
 .vercel

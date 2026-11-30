@@ -1,26 +1,120 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Bright Winter Pixel Sky (Light Mode - Default & Bright) */
+  --background: #eef8ff;
+  --foreground: #0f2942;
+  --card: #ffffff;
+  --card-foreground: #0f2942;
+
+  /* Crisp Ice Blue & Sunny Pixel Gold */
+  --primary: #0ea5e9;
+  --primary-foreground: #ffffff;
+  --gold: #f59e0b;
+  --gold-foreground: #ffffff;
+
+  /* Soft Ice & Frost */
+  --secondary: #e0f2fe;
+  --secondary-foreground: #0369a1;
+  --muted: #e6f4fe;
+  --muted-foreground: #4b7499;
+  --accent: #dbeafe;
+  --accent-foreground: #0f2942;
+
+  /* Bright Semantic */
+  --destructive: #f43f5e;
+  --destructive-foreground: #ffffff;
+  --success: #10b981;
+  --warning: #f59e0b;
+
+  /* Pixel Borders */
+  --border: #7dd3fc;
+  --input: #7dd3fc;
+  --ring: #0ea5e9;
+  --pixel-shadow: #38bdf8;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
+  background-image:
+    radial-gradient(#bae6fd 1.5px, transparent 1.5px),
+    radial-gradient(#e0f2fe 1.5px, #eef8ff 1.5px);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" on, "lnum" on;
+}
+
+/* Pixel Art Card & Button Shadows */
+.pixel-box {
+  border: 2px solid #0284c7;
+  box-shadow: 4px 4px 0px 0px #7dd3fc;
+}
+
+.pixel-box-sm {
+  border: 2px solid #0284c7;
+  box-shadow: 2px 2px 0px 0px #7dd3fc;
+}
+
+.pixel-btn {
+  border: 2px solid #0f2942;
+  box-shadow: 3px 3px 0px 0px #0f2942;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.pixel-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px 0px #0f2942;
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px 0px #0f2942;
+}
+
+/* Bright Winter Sky Hero Gradient */
+.pixel-snow-hero {
+  background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 50%, #38bdf8 100%);
+  border: 2px solid #0f2942;
+  box-shadow: 5px 5px 0px 0px #0f2942;
+}
+
+@keyframes pixel-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-pixel-float {
+  animation: pixel-float 3s steps(4, end) infinite;
 }
