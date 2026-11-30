@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shapeRendering="crispEdges">
+  <!-- Outer dark pixel border -->
+  <rect x="2" y="2" width="28" height="28" fill="#0F2942" />
+  <!-- Bright ice blue background -->
+  <rect x="4" y="4" width="24" height="24" fill="#0EA5E9" />
+  <!-- Top & left bright frost highlight -->
+  <rect x="4" y="4" width="24" height="2" fill="#7DD3FC" />
+  <rect x="4" y="4" width="2" height="24" fill="#7DD3FC" />
+  <!-- Bottom & right depth -->
+  <rect x="4" y="26" width="24" height="2" fill="#0284C7" />
+  <rect x="26" y="4" width="2" height="24" fill="#0284C7" />
+
+  <!-- Pixel Snowflake (White) -->
+  <!-- Vertical & Horizontal main cross -->
+  <rect x="15" y="6" width="2" height="20" fill="#FFFFFF" />
+  <rect x="6" y="15" width="20" height="2" fill="#FFFFFF" />
+
+  <!-- Diagonal arms -->
+  <rect x="9" y="9" width="2" height="2" fill="#FFFFFF" />
+  <rect x="11" y="11" width="2" height="2" fill="#FFFFFF" />
+  <rect x="21" y="9" width="2" height="2" fill="#FFFFFF" />
+  <rect x="19" y="11" width="2" height="2" fill="#FFFFFF" />
+  <rect x="9" y="21" width="2" height="2" fill="#FFFFFF" />
+  <rect x="11" y="19" width="2" height="2" fill="#FFFFFF" />
+  <rect x="21" y="21" width="2" height="2" fill="#FFFFFF" />
+  <rect x="19" y="19" width="2" height="2" fill="#FFFFFF" />
+
+  <!-- Snowflake branch tips -->
+  <rect x="13" y="8" width="2" height="2" fill="#E0F2FE" />
+  <rect x="17" y="8" width="2" height="2" fill="#E0F2FE" />
+  <rect x="13" y="22" width="2" height="2" fill="#E0F2FE" />
+  <rect x="17" y="22" width="2" height="2" fill="#E0F2FE" />
+  <rect x="8" y="13" width="2" height="2" fill="#E0F2FE" />
+  <rect x="8" y="17" width="2" height="2" fill="#E0F2FE" />
+  <rect x="22" y="13" width="2" height="2" fill="#E0F2FE" />
+  <rect x="22" y="17" width="2" height="2" fill="#E0F2FE" />
+
+  <!-- Center Pixel Gold Coin Core -->
+  <rect x="13" y="13" width="6" height="6" fill="#FACC15" />
+  <rect x="15" y="14" width="2" height="4" fill="#FEF08A" />
+</svg>
